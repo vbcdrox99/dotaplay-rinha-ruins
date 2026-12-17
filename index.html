@@ -1,18 +1,45 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>queue-master-gamer</title>
-    <meta name="description" content="Lovable Generated Project" />
-    <meta name="author" content="Lovable" />
-    <meta property="og:image" content="/og-image.png" />
-  </head>
-
-  <body>
-    <div id="root"></div>
-    <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
-    <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santuário do Eclipse • Ruínas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+<canvas aria-label="Pátio do santuário em 3D"></canvas>
+<img hidden id="arte" src="referencia.png" alt="Arte conceitual aprovada">
+<header>
+  <svg width="48" height="48" viewBox="-24 -24 48 48" fill="none" stroke="currentColor">
+    <circle r="16"/><path d="M0-24V-13M0 24V13M-24 0H-13M24 0H13M-14-14L-9-9M14 14L9 9M14-14L9-9M-14 14L-9 9"/>
+    <path fill="currentColor" d="M4 -10A11 11 0 1 0 4 10A10.4 10.4 0 0 1 4 -10"/>
+  </svg>
+  <div><small>ALMIRANTE ABISSAL &nbsp; / &nbsp; RAINHA DO VÉU</small><h1>Santuário do Eclipse</h1></div>
+</header>
+<nav aria-label="Visualização">
+  <button id="heroi" aria-pressed="true">Arena 3D</button>
+  <button id="atmosfera" aria-pressed="false">Atmosfera</button>
+  <button id="luz" aria-pressed="false">Iluminação</button>
+  <button id="modelo" aria-pressed="false">Materiais</button>
+  <button id="antes" aria-pressed="false">Geometria</button>
+  <button id="conceito" aria-pressed="false">Referência</button>
+</nav>
+<div id="fps" hidden><b>—</b> FPS</div>
+<aside id="comandos" aria-label="Controles">
+  <span><kbd>WASD</kbd> Andar</span>
+  <span><kbd>Shift</kbd> Correr</span>
+  <span><kbd>Espaço</kbd> Atacar</span>
+  <span><kbd>Scroll</kbd> Zoom</span>
+  <span><kbd>R</kbd> Reiniciar</span>
+  <a href="/estudio?rainha">Examinar chefes</a>
+</aside>
+<footer>
+  <button id="pausa" title="Pausar ou retomar efeitos" aria-label="Pausar efeitos"><svg viewBox="0 0 20 20"><path d="M6 3V17 M14 3V17" style="stroke-width:4"/></svg></button>
+  <div id="clima">
+    <button id="chuva" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M5 12a4 4 0 1 1 1-8 5 5 0 0 1 9 2 3 3 0 0 1 0 6M7 11l-2 5m6-4-2 6m6-7-2 5"/></svg>Chuva</button>
+    <button id="nevoa" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M2 5h12M6 9h12M1 13h12M5 17h11"/></svg>Névoa</button>
+  </div>
+  <label for="umidade">Umidade <input id="umidade" type="range" value="72" min="0" max="100"><output for="umidade">72%</output></label>
+  <button id="grade" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 2H18V18H2ZM7 2V18M13 2V18M2 7H18M2 13H18"/></svg>Grade 1 m</button>
+</footer>
+<p hidden id="erro">Não foi possível iniciar a cena. Confira se o navegador está com WebGL 2 e aceleração gráfica ativos.</p>
+<script type="module" src="cena.js"></script>
 </html>
