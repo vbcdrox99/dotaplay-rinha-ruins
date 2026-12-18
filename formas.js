@@ -97,7 +97,7 @@ function tom(cor,intensidade=1){
 }
 
 // Prisma de base irregular com bisel no topo. Contorno em ordem horária em XZ.
-function laje(p,cor,pontos,y,h,bisel=.025){
+function laje(p,cor,pontos,y,h,bisel=.025,fundo=true){
   const n=pontos.length, pos=[], indice=[];
   const cx=pontos.reduce((s,q)=>s+q[0],0)/n;
   const cz=pontos.reduce((s,q)=>s+q[1],0)/n;
@@ -109,18 +109,21 @@ function laje(p,cor,pontos,y,h,bisel=.025){
   for(let i=0;i<n;i++){
     const j=(i+1)%n;
     for(const k of [0,n]) indice.push(k+i,k+j,k+i+n,k+j,k+j+n,k+i+n);
-    if(i>0 && i<n-1) indice.push(2*n,2*n+i,2*n+j,0,j,i);
+    if(i>0 && i<n-1){
+      indice.push(2*n,2*n+i,2*n+j);
+      if(fundo) indice.push(0,j,i);
+    }
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setIndex(indice);
   return peca(p,geo,cor,0,0,0);
 }
-function cantaria(p,cor,x,y,z,w,h,d,b=.026){
+function cantaria(p,cor,x,y,z,w,h,d,b=.026,fundo=true){
   const a=w/2, f=d/2;
   const [u,v,r,s]=Array.from({length:4},()=>Math.min(a,f)*(.04+.21*sorte()));
   return laje(p,cor,[[x-a,z-f+u],[x-a,z+f-v],[x-a+v,z+f],[x+a-r,z+f],
-    [x+a,z+f-r],[x+a,z-f+s],[x+a-s,z-f],[x-a+u,z-f]],y,h,b);
+    [x+a,z+f-r],[x+a,z-f+s],[x+a-s,z-f],[x-a+u,z-f]],y,h,b,fundo);
 }
 
 function pavimento(p){
@@ -138,7 +141,7 @@ function pavimento(p){
       const fora=a+b < -8.58 || b < .39*a-8.65 || b > .62*a+10.8;
       const intensidade=fora ? .06:T.MathUtils.clamp(1.16-.067*l,.38,1)*(.79+sorte()*.42);
       const cor=tom(sorte()<.32?0x565255:0x474f59,intensidade);
-      const piso=cantaria(p,cor,a,-.016*sorte(),b,w-.019,.128,d-.019,.013+.021*sorte());
+      const piso=cantaria(p,cor,a,-.016*sorte(),b,w-.019,.128,d-.019,.013+.021*sorte(),false);
       piso.userData.laje=[a,b,w,d];
       x+=w;
     }
@@ -352,13 +355,20 @@ function entulho(g,x,z,r){
 
 // Junta posições e cores das geometrias imóveis. Luzes e peças
 // emissivas ficam separadas para conservar o brilho próprio.
-function agrupar(g){
+function agrupar(g,patio=false){
   g.updateMatrixWorld(true);
   const pontos=[],cores=[],indices=[],partes=[],lajes=[];
   const v=new T.Vector3();
   g.traverse(m=>{
     if(!m.isMesh || m.material.emissive.getHex()!==0) return;
-    const geo=m.geometry, atributo=geo.attributes.position;
+    let geo=m.geometry;
+    // O contorno dos anéis pequenos ocupa poucos pixels na câmera da arena.
+    if(patio && geo.type==='TorusGeometry'){
+      const {radius,tube,arc,tubularSegments}=geo.parameters;
+      const lados=Math.min(tubularSegments,Math.max(10,Math.ceil(arc*Math.sqrt(radius)*7)));
+      geo=new T.TorusGeometry(radius,tube,tube<.06?5:6,lados,arc);
+    }
+    const atributo=geo.attributes.position;
     const inicio=pontos.length/3, cor=m.material.color;
     const dimensoes=m.userData.laje??[0,0,0,0];
     for(let i=0;i<atributo.count;i++){
@@ -404,7 +414,7 @@ export function construirRuinas(cena){
   for(const [x,z,r] of [[-6.6,-1,1.32],[-8,1.3,1.6],[-5.8,6.3,1.8],[-2.1,9.9,1.6],
     [-4.3,8.6,1.9],[-.65,-6.8,1.7],[6.7,-4.15,1.21],[9.2,2,1.52],[8,5.5,1.25],
     [-1.5,-5.8,.84],[3.9,7.2,.8]]) entulho(g,x,z,r);
-  return agrupar(g);
+  return agrupar(g,true);
 }
 
 // Bandeiras com o mesmo emblema do mosaico, recortadas na própria malha.
@@ -492,14 +502,25 @@ export function estrada(materiaisArena){
     malha.material.bumpScale=.018;
     malha.material.onBeforeCompile=shader=>{
       shader.uniforms.molhado=materiaisArena.umidade;
-      shader.fragmentShader='uniform float molhado;\n'+shader.fragmentShader
+      shader.uniforms.cantaria={value:materiaisArena.cantaria};
+      shader.vertexShader='attribute vec4 laje; varying vec3 pedraUV;\n'+shader.vertexShader
+        .replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          vec2 selecao=fract(laje.xy*vec2(7.351,3.792));
+          float fileira=floor(selecao.y*6.);
+          vec2 centro=vec2(.107+.198*floor(selecao.x*4.)+.099*mod(fileira,2.),(fileira+.5)/6.);
+          pedraUV=vec3(centro+vec2(.186,.155)*(position.xz-laje.xy)/max(vec2(.1),laje.zw),step(.01,laje.z));
+        `);
+      shader.fragmentShader='uniform float molhado; uniform sampler2D cantaria; varying vec3 pedraUV;\n'+shader.fragmentShader
         .replace('#include <color_fragment>',`
           #include <color_fragment>
           vec4 pedraMolhada=texture2D(bumpMap,vBumpMapUv);
+          vec3 pintura=clamp(texture2D(cantaria,pedraUV.xy).rgb*12.+.18,.36,1.94);
+          diffuseColor.rgb*=mix(vec3(1.),pintura,.73*pedraUV.z);
           diffuseColor.rgb*=mix(.46,1.38,pedraMolhada.b)*(1.-molhado*.31);
         `).replace('#include <roughnessmap_fragment>',`
           #include <roughnessmap_fragment>
-          roughnessFactor=.79-.56*molhado*smoothstep(.25,.72,pedraMolhada.a);
+          roughnessFactor=.81-.50*molhado*smoothstep(.25,.78,pedraMolhada.a);
         `);
     };
   }
@@ -510,8 +531,10 @@ export function estrada(materiaisArena){
     const n=Math.round((21-inicio(a))/.9);
     for(let j=0;j<n;j++){
       const ponta=(u,d)=>trecho(u/n,d);
-      laje(ponte,tom(pedra),[[ponta(j,a),a],[ponta(j,b),b],
+      const piso=laje(ponte,tom(pedra),[[ponta(j,a),a],[ponta(j,b),b],
         [ponta(j+1,b)-.014,b],[ponta(j+1,a)-.014,a]],-.005,.35,.022);
+      const z=(a+b)*.5;
+      piso.userData.laje=[ponta(j+.5,z),z,ponta(j+1,a)-ponta(j,b),b-a];
     }
   }
   laje(ponte,escuro,[[inicio(1.86),1.86],[inicio(5.74),5.74],[21,5.74],[21,1.86]],-.12,.76);
@@ -556,7 +579,8 @@ export function estrada(materiaisArena){
       const z=eixo+.71*j;
       if(Math.abs(z-eixo)>r+.42||sorte()<(x<33?.045:.48)) continue;
       const a=x+.08*(sorte()-.5);
-      cantaria(ruinas,tom(x<34?pedra:0x58544b),a,.012+sorte()*.013,z,.76,.14,.66,.034);
+      const piso=cantaria(ruinas,tom(x<34?pedra:0x58544b),a,.012+sorte()*.013,z,.76,.14,.66,.034);
+      piso.userData.laje=[a,z,.76,.66];
     }
   }
   for(const x of [27,56]){

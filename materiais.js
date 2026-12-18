@@ -73,6 +73,83 @@ function capturarReflexo(render,cena,camera){
   return {alvo,matriz};
 }
 
+// Atlas local de 25 m. R = latão, G = esmalte, B = proximidade da cantaria.
+// Projeta a base das peças estáticas uma vez, sem incluir atores ou sombras móveis.
+function atlasSantuario(geo){
+  const tela=n=>{
+    const c=document.createElement('canvas');
+    c.width=c.height=n;
+    const ctx=c.getContext('2d');
+    ctx.translate(n/2,n/2);
+    ctx.scale(n/25,n/25);
+    return ctx;
+  };
+  const base=tela(384), ctx=tela(1024);
+  const pos=geo.attributes.position, idx=geo.index.array;
+  base.fillStyle='#0000ff';
+  base.strokeStyle='#0000ff';
+  base.lineWidth=.08;
+  base.beginPath();
+  for(let i=0;i<idx.length;i+=3){
+    const a=idx[i], b=idx[i+1], c=idx[i+2];
+    const y=pos.getY(a), v=pos.getY(b), w=pos.getY(c);
+    if(Math.max(y,v,w)<.095 || Math.min(y,v,w)>.48) continue;
+    base.moveTo(pos.getX(a),pos.getZ(a));
+    base.lineTo(pos.getX(b),pos.getZ(b));
+    base.lineTo(pos.getX(c),pos.getZ(c));
+    base.closePath();
+  }
+  base.fill();
+  base.stroke();
+  ctx.fillRect(-13,-13,26,26);
+  ctx.globalCompositeOperation='lighter';
+  ctx.save();
+  ctx.resetTransform();
+  for(const [raio,forca] of [[5,.62],[24,.65]]){
+    ctx.filter='blur('+raio+'px)';
+    ctx.globalAlpha=forca;
+    ctx.drawImage(base.canvas,0,0,1024,1024);
+  }
+  ctx.restore();
+  ctx.strokeStyle='#f00';
+  ctx.lineJoin='round';
+  for(const [r,w] of [[3.66,.048],[3.77,.024],[4.18,.032],[4.26,.064]]){
+    ctx.beginPath();
+    ctx.arc(0,0,r,0,Math.PI*2);
+    ctx.lineWidth=w;
+    ctx.stroke();
+  }
+  // Ogivas e pontas de bússola alinhadas com a rosácea central.
+  for(let i=0;i<32;i++){
+    const maior=i%4===0;
+    ctx.lineWidth=maior ? .052 : .033;
+    for(const s of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(s*.37,3.75);
+      ctx.quadraticCurveTo(.26*s,4.04,0,4.17);
+      if(maior){
+        ctx.lineTo(.23*s,4.39);
+        ctx.lineTo(0,5.22);
+        ctx.lineTo(.084*s,4.42);
+        ctx.lineTo(0,4.26);
+      }
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0,3.78);
+    ctx.lineTo(.107,3.91);
+    ctx.lineTo(0,4.06);
+    ctx.lineTo(-.107,3.91);
+    ctx.closePath();
+    ctx.fillStyle=i%2?'#00ff00':'#ff0000';
+    ctx.fill();
+    ctx.rotate(Math.PI/16);
+  }
+  const mapa=new T.CanvasTexture(ctx.canvas);
+  mapa.flipY=false;
+  return mapa;
+}
+
 export function prepararMateriais(render,cena,camera,modelo,provisorio){
   const original=modelo.material;
   const acabamento=original.clone();
@@ -84,6 +161,11 @@ export function prepararMateriais(render,cena,camera,modelo,provisorio){
   Object.assign(vista,{left:-13,right:13,top:7.3125,bottom:-7.3125});
   vista.updateProjectionMatrix();
   const mapa=criarTextura();
+  const atlas=atlasSantuario(modelo.geometry);
+  const pulso={value:new T.Vector2(.53,.53)};
+  const cantaria=new T.TextureLoader().load('piso.png',()=>window.dispatchEvent(new Event('resize')));
+  cantaria.colorSpace=T.SRGBColorSpace;
+  cantaria.anisotropy=4;
   function semFigura(){
     const antes=provisorio.visible;
     provisorio.visible=false;
@@ -94,7 +176,8 @@ export function prepararMateriais(render,cena,camera,modelo,provisorio){
   const imagem={value:reflexo.alvo.texture};
   acabamento.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{
-      ruidoPedra:{value:mapa}, reflexoPiso:imagem,
+      ruidoPedra:{value:mapa}, desenhoLajes:{value:cantaria}, reflexoPiso:imagem,
+      santuario:{value:atlas}, pulso,
       matrizReflexo:{value:reflexo.matriz}, umidade, noite, movel
     });
     shader.vertexShader='attribute vec4 laje; varying vec3 mundo; varying vec4 piso;\n'+shader.vertexShader
@@ -105,7 +188,7 @@ export function prepararMateriais(render,cena,camera,modelo,provisorio){
   };
   modelo.material=acabamento;
   return {
-    mapa,umidade,
+    mapa,umidade,cantaria,pulso,
     ativar(ativo){modelo.material=ativo?acabamento:original;},
     iluminar(ativo){noite.value=ativo?1:0;},
     jogar(ativo){
@@ -133,12 +216,22 @@ export function prepararMateriais(render,cena,camera,modelo,provisorio){
 const declaracoes = `
 varying vec3 mundo;
 varying vec4 piso;
-uniform sampler2D ruidoPedra, reflexoPiso;
+uniform sampler2D ruidoPedra, desenhoLajes, reflexoPiso;
+uniform sampler2D santuario;
+uniform vec2 pulso;
 uniform mat4 matrizReflexo;
 uniform float umidade, noite, movel;
 float contato(vec2 centro, vec2 raio){
   vec2 v=(mundo.xz-centro)/raio;
   return exp(-dot(v,v)*1.6);
+}
+// Projeção virtual da fonte abaixo da água, alongada na direção do observador.
+float reflexoLuz(vec2 centro,float altura,vec2 rugas){
+  vec2 vista=cameraPosition.xz-centro;
+  vec2 eixo=normalize(vista+vec2(.0001));
+  vec2 q=mundo.xz-centro-vista*altura/(cameraPosition.y+altura)+rugas;
+  vec2 d=vec2(dot(q,vec2(-eixo.y,eixo.x))/.32,dot(q,eixo)/1.52);
+  return exp(-dot(d,d));
 }
 `;
 
@@ -158,6 +251,14 @@ float raio=length(mundo.xz);
 float pano=step(2.7,diffuseColor.r/max(.001,diffuseColor.g));
 float metal=step(1.38,diffuseColor.r/max(.001,diffuseColor.g))*step(1.27,diffuseColor.g/max(.001,diffuseColor.b));
 float lajePiso=step(.01,piso.z);
+vec3 atlas=texture2D(santuario,mundo.xz/25.+.5).rgb;
+// A pintura contém seis fileiras alternadas. Assentar uma pedra por laje
+// conserva as juntas geométricas, inclusive nos blocos de larguras diferentes.
+vec2 escolha=fract(piso.xy*vec2(7.351,3.792));
+float linha=floor(escolha.y*6.);
+vec2 centroArte=vec2(.107+.198*floor(escolha.x*4.)+.099*mod(linha,2.),(linha+.5)/6.);
+vec2 uvPedra=centroArte+vec2(.186,.155)*(mundo.xz-piso.xy)/max(vec2(.1),piso.zw);
+vec3 pigmento=texture2D(desenhoLajes,uvPedra).rgb;
 vec2 distBorda=.5*piso.zw-abs(mundo.xz-piso.xy);
 float junta=lajePiso*(1.-smoothstep(.005,.12,min(distBorda.x,distBorda.y)+.056*(grao-.5)));
 float chao=smoothstep(.87,.99,nMundo.y)*(1.-smoothstep(.025,.065,mundo.y))*step(-.025,mundo.y);
@@ -175,10 +276,25 @@ vec3 basePedra=mix(diffuseColor.rgb,vec3(.066,.045,.032),.58*terra*(1.-metal)*pa
 basePedra=mix(basePedra,vec3(.048,.066,.022)*(grao+.5),musgo);
 basePedra=mix(basePedra,vec3(.043,.109,.088),limo*.92);
 diffuseColor.rgb=basePedra*desgaste*(1.-.45*junta);
+diffuseColor.rgb*=mix(vec3(1.),clamp(pigmento*12.+.18,.36,1.94),.59*chao*lajePiso);
 diffuseColor.rgb*=mix(1.,.59+.41*smoothstep(.0,.46,mundo.y),1.-chao);
+float pedra=chao*lajePiso;
+float sombraBase=atlas.b*pedra;
+float veio=manchas.a*.56+amostra.a*.44;
+vec3 mineral=mix(vec3(.53,.76,.84),vec3(1.42,1.15,.99),smoothstep(.29,.7,veio));
+diffuseColor.rgb*=mix(vec3(1.),mineral*(.72+.57*detalhe.b),pedra);
+float corte=min(distBorda.x,distBorda.y)+.042*(grao-.5);
+float lasca=(1.-smoothstep(.0,.038,abs(corte-.055)))*pedra;
+diffuseColor.rgb+=vec3(.035,.034,.03)*lasca*grao;
+float intacto=pedra*(1.-junta)*smoothstep(.16,.51,grao*.57+detalhe.b*.43);
+float ouro=atlas.r*intacto;
+float esmalte=atlas.g*intacto;
+metal=max(metal,ouro);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.26,.103)*desgaste,ouro);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.024,.25,.22),esmalte);
 float nivel=manchas.a*.47+manchas.b*.27+grao*.18+.08*detalhe.b-.94*mundo.y;
 float poco=smoothstep(.819-.39*umidade,.861-.39*umidade,nivel)
-  *chao*(1.-musgo)*(1.-.72*metal)*smoothstep(0.,.3,umidade)*patio;
+  *chao*(1.-musgo)*(1.-.72*metal)*smoothstep(0.,.3,umidade)*patio*(1.-.81*junta);
 float molhado=clamp((.26+.74*manchas.b)*umidade+poco,0.,1.);
 diffuseColor.rgb*=1.-.42*molhado;
 metalnessFactor=metal*(.73-.55*limo);
@@ -187,7 +303,9 @@ roughnessFactor=mix(roughnessFactor,.23,molhado)+.24*(.5-grao)+.25*musgo;
 roughnessFactor=clamp(mix(roughnessFactor,.195,poco),.16,1.);
 vec3 desvio=vec3(0.,tx.g-.5,tx.r-.5)*pesos.x+
   vec3(ty.r-.5,0.,ty.g-.5)*pesos.y+vec3(tz.r-.5,tz.g-.5,0.)*pesos.z;
-normal=normalize(normal+mat3(viewMatrix)*desvio*mix(1.15,.21,poco));
+desvio.xz+=pedra*((detalhe.rg-.5)*.32-sign(mundo.xz-piso.xy)*
+  (1.-smoothstep(vec2(.02),vec2(.09),distBorda))*.15);
+normal=normalize(normal+mat3(viewMatrix)*desvio*mix(1.24,.16,poco));
 `;
 
 const brilho = `
@@ -196,8 +314,15 @@ vec2 uvEspelho=proj.xy/proj.w*.5+.5;
 vec2 ondulacao=(amostra.rg-.5)*vec2(.034,.052)+(detalhe.rg-.5)*.012;
 vec3 reflexo=texture2D(reflexoPiso,uvEspelho+ondulacao,mix(3.9,1.1,poco)).rgb;
 float dentro=1.-smoothstep(.46,.5,max(abs(uvEspelho.x-.5),abs(uvEspelho.y-.5)));
-float agua=chao*dentro*patio*(.031*molhado+.154*poco)*(.58+.83*grao);
+float agua=chao*dentro*patio*(.036*molhado+.245*poco)*(.58+.83*grao);
 outgoingLight+=reflexo*agua;
+if(agua>.001){
+  vec2 rugas=ondulacao*39.;
+  float brasa=reflexoLuz(vec2(-6.56,2.5),1.74,rugas)*(.63+.74*pulso.x)
+             +reflexoLuz(vec2(8.08,1.71),1.74,rugas)*(.63+.74*pulso.y);
+  float portal=reflexoLuz(vec2(3.3,-6.26),3.13,rugas*.8);
+  outgoingLight+=agua*noite*(vec3(1.64,.34,.056)*brasa+vec3(.04,.97,.89)*portal);
+}
 // Atenua o pico especular das poças antes que ele alimente o halo da cena.
 float picoPiso=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
 float excessoPiso=max(0.,picoPiso-.18);
@@ -209,6 +334,8 @@ outgoingLight*=1.-.79*chao*min(1.,apoio);
 vec3 raioMetal=reflect(vec3(0.,0.,-1.),normal);
 float ceu=smoothstep(-.2,.8,(raioMetal*mat3(viewMatrix)).y);
 outgoingLight+=metalnessFactor*diffuseColor.rgb*(.22+.72*ceu);
+outgoingLight+=vec3(.025,.33,.32)*esmalte*noite;
+outgoingLight*=1.-.64*sombraBase;
 outgoingLight*=mix(1.,.12+.88*patio,noite*lajePiso);
 `;
 

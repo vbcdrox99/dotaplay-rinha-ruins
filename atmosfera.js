@@ -42,7 +42,19 @@ vec3 enevoar(vec3 cor,vec2 uv){
   luz+=vec3(.40,.119,.022)*(1.-smoothstep(.4,3.4,min(distance(p.xz,vec2(-6.56,2.5)),distance(p.xz,vec2(8.08,1.71)))));
   luz+=vec3(.01,.28,.29)*(1.-smoothstep(.6,3.9,distance(p.xz,vec2(3.3,-6.26))));
   float mistura=densidade*(.046+.38*periferia)+fundo*(.14+densidade*.31);
-  if(planosCam.x>0.) return mix(cor,luz,densidade*(.05+.25*periferia));
+  if(planosCam.x>0.){
+    float patio=1.-smoothstep(9.,12.45,max(abs(p.x),abs(p.z)));
+    vec3 bruma=mix(cor,luz,densidade*(.05+.25*periferia));
+    if(patio<=0.) return bruma;
+    // Cortinas de luar fixas no mundo. A névoa rasante quebra a luz entre as pedras.
+    float faixa=.48*p.x-.94*p.z+.52*p.y+.16*sin(t*3.);
+    float raios=exp(-abs(faixa+4.3)*1.48)+.58*exp(-abs(faixa+5.42)*4.)
+               +.53*exp(-abs(faixa-2.8)*1.86);
+    float baixo=1.-smoothstep(.03,1.3,p.y);
+    vec3 ar=mix(cor,luz,densidade*(.021+.32*periferia*baixo));
+    ar+=vec3(.058,.108,.16)*raios*(.42+densidade)*(.55+.45*baixo);
+    return mix(bruma,ar,patio);
+  }
   float horizonte=smoothstep(8.73,11.8,-p.x-p.z)*(1.-smoothstep(.05,.65,p.y));
   vec3 distante=mix(vec3(.012,.026,.052),vec3(.058,.139,.196),densidade);
   return mix(mix(cor,luz,min(.67,mistura)),distante,horizonte);
@@ -128,13 +140,13 @@ void main(){
     intensidade=sin(vida*3.14159)*(.65+.35*sin(a*4.+t*5.));
     tinta=vec3(.25,1.,.95);
   }else{
-    // Um feixe de línguas com alturas e frequências independentes.
+    // O vento desloca cada plano de chama independentemente do atlas.
     float h=local.y*.5+.5;
     float fase=t*(5.+semente*3.)+dados.z;
-    float altura=(.42+.58*semente)*(.91+.15*sin(fase)+.09*sin(2.41*fase));
-    float vento=.16*h*h+.072*sin(5.*h-fase)*h;
-    p+=lado*(local.x*.184+vento)+cima*h*altura;
-    vida=h;
+    float altura=(.87+.43*semente)*(.97+.056*sin(fase));
+    float vento=.17*h*h+.035*sin(5.*h-fase)*h;
+    p+=lado*(local.x*.49+vento)+cima*h*altura;
+    vida=mod(floor(t*24.+origem.w*32.),32.);
     intensidade=1.;
   }
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -147,6 +159,7 @@ uniform sampler2D profundidade, ruido;
 ${camadaGLSL}
 uniform vec2 resolucao;
 uniform float tempo, intervalo;
+uniform sampler2D fogoAtlas;
 varying vec2 local;
 varying float vida, intensidade, semente, classe;
 varying vec3 tinta;
@@ -169,14 +182,11 @@ void main(){
   }else if(classe<4.5){
     alfa*=exp(-r*r*3.4)+.7*exp(-r*r*26.);
   }else{
-    float u=local.x;
-    float h=vida;
-    float vapor=texture2D(ruido,vec2(u*.089+semente,h*.34-tempo*.35)).a;
-    float largura=(.85-.74*h)*(.59+.75*vapor);
-    float borda=abs(u+(vapor-.5)*h*1.4);
-    alfa=(1.-smoothstep(largura*.24,largura,borda))*(1.-smoothstep(.55,.99,h));
-    cor=mix(vec3(1.,.43,.063),vec3(1.,.14,.008),smoothstep(.04,.68,h+borda*.4));
-    alfa*=.64;
+    float frame=floor(vida+.5);
+    vec2 celula=vec2(mod(frame,8.),3.-floor(frame/8.));
+    vec4 chama=texture2D(fogoAtlas,(celula+.5+local*.485)/vec2(8.,4.));
+    alfa=chama.a*.88;
+    cor=chama.rgb;
   }
   alfa=clamp(alfa,0.,1.);
   gl_FragColor=vec4(classe>2.5?cor*alfa:cor,alfa);
@@ -188,6 +198,7 @@ export function criarEfeitos(render,camera,cena,profundidade,materiais,jogador){
   const camada=new T.Scene();
   const u={
     ...jogador.uniformes,
+    fogoAtlas:{value:new T.TextureLoader().load('chamas.png',()=>window.dispatchEvent(new Event('resize')))},
     profundidade:{value:profundidade},tempo:{value:0},ruido:{value:materiais.mapa},
     nevoa:{value:true},umidade:materiais.umidade,intervalo:{value:camera.far-camera.near},
     resolucao:{value:new T.Vector2()},paraMundo:{value:new T.Matrix4()},
@@ -232,7 +243,7 @@ export function criarEfeitos(render,camera,cena,profundidade,materiais,jogador){
     for(const f of cena.getObjectsByProperty('name','braseiro')){
       const base=f.getWorldPosition(new T.Vector3());
       base.y=1.48;
-      for(let j=0;j<13;j++){
+      for(let j=0;j<2;j++){
         const p=base.clone();
         p.x+=sorte()*.37-.185;
         p.z+=sorte()*.37-.185;
@@ -296,8 +307,9 @@ export function criarPetalas(uniformes,jogador){
   geometria.setAttribute('origem',origens);
   geometria.instanceCount=limite;
   const relogio={value:0};
+  const petalasDouradas={value:false};
   const material=new T.ShaderMaterial({
-    uniforms:{...uniformes,relogio},transparent:true,depthWrite:false,depthTest:false,
+    uniforms:{...uniformes,relogio,petalasDouradas},transparent:true,depthWrite:false,depthTest:false,
     side:T.DoubleSide,toneMapped:false,
     vertexShader:`
       attribute vec4 origem;
@@ -327,6 +339,7 @@ export function criarPetalas(uniformes,jogador){
     fragmentShader:`
       uniform sampler2D profundidade;
       uniform vec2 resolucao;
+      uniform bool petalasDouradas;
       ${camadaGLSL}
       varying vec2 q;
       varying float opacidade, tom;
@@ -334,7 +347,12 @@ export function criarPetalas(uniformes,jogador){
         if(linearZ(consultarZ(gl_FragCoord.xy/resolucao))<linearZ(gl_FragCoord.z)-.025) discard;
         float r=length(vec2(q.x*(1.13-.34*q.y),q.y+.24*exp(-24.*q.x*q.x)*max(q.y,0.)));
         float a=1.-smoothstep(.64,1.,r);
-        vec3 cor=mix(vec3(1.,.24,.65),vec3(1.,.89,.98),clamp(tom*.64+.22+.33*q.y,0.,1.));
+        float luz=clamp(tom*.64+.22+.33*q.y,0.,1.);
+        vec3 cor=mix(vec3(1.,.24,.65),vec3(1.,.89,.98),luz);
+        if(petalasDouradas){
+          a=1.-smoothstep(.2,1.,abs(q.x)+abs(q.y)*.6);
+          cor=mix(vec3(1.,.37,.09),vec3(1.,.87,.55),luz);
+        }
         gl_FragColor=vec4(cor,a*opacidade);
       }`
   });
@@ -353,12 +371,16 @@ export function criarPetalas(uniformes,jogador){
   }
   function atualizar(){
     const e=jogador.estado;
+    petalasDouradas.value=jogador.modelo==='ocaso';
     const distancia=Math.hypot(e.x-anterior.x,e.z-anterior.y);
     if(e.tempo<relogio.value||distancia>.65) limpar();
     relogio.value=e.tempo;
     malha.visible=true;
     const emitir=arma=>{
-      arma.localToWorld(p.set(0,.24+.95*((contador*.38197)%1),0));
+      const fração=(contador*.38197)%1, trajetoria=arma.userData.trajetoria;
+      if(trajetoria) p.lerpVectors(trajetoria.base,trajetoria.ponta,fração*.82+.08);
+      else p.set(0,.24+.95*fração,0);
+      arma.localToWorld(p);
       origens.setXYZW(contador%limite,p.x,p.y,p.z,e.tempo);
       contador++;
       ultimo=e.tempo;
@@ -546,7 +568,7 @@ function criarImpactosARPG(uniformes,jogador,vfx){
 
   function disparar(imp){
     const piso=Math.hypot(imp.x,imp.z)<3.58?.058:.018;
-    const corRgb=[1.65,.18,1.02];
+    const corRgb=jogador.modelo==='ocaso'?[1.65,.69,.15]:[1.65,.18,1.02];
     const forte=imp.combo===2;
     // Onda de choque rúnica em todos os golpes (bem mais ampla no 3º golpe do combo!)
     const o=ondas[iOnda++%maxDecals];

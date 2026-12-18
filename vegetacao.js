@@ -112,6 +112,36 @@ export function vegetacao(bosque=false){
   return plantas;
 }
 
+// Uma máscara de agulhas compartilhada pelas copas. A faixa à esquerda
+// contém uma amostra opaca para as raízes e os troncos do mesmo material.
+function ramagem(){
+  const tela=document.createElement('canvas');
+  tela.width=256;tela.height=192;
+  const c=tela.getContext('2d');
+  c.fillStyle='white';c.fillRect(0,0,16,192);
+  let seed=478;
+  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  function risco(x,y,u,v,l,b){
+    c.strokeStyle='rgb('+b+','+b+','+b+')';c.lineWidth=l;
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+  }
+  risco(20,96,249,96,8,184);
+  for(let j=0;j<48;j++){
+    const t=j/48,s=j%2?1:-1;
+    const x=20+186*t,dx=(30+50*rnd())*(1-.5*t);
+    const dy=s*(40+44*rnd())*(1-t*t*.68);
+    risco(x,96,x+dx,96+dy,5,170);
+    for(let k=0;k<60;k++){
+      const f=k/60,u=x+f*dx,v=96+f*dy;
+      const lum=135+Math.floor(118*rnd());
+      risco(u,v,u+5+17*rnd(),v+s*(k%2?14:-11)*rnd(),1.5+2*rnd(),lum);
+    }
+  }
+  const textura=new T.CanvasTexture(tela);
+  textura.anisotropy=2;
+  return textura;
+}
+
 // Pinheiros com tronco cônico, raízes e ramos de comprimentos irregulares.
 // Cada setor compartilha a geometria de quatro exemplares da mata.
 export function mata(rota,ruido){
@@ -119,8 +149,9 @@ export function mata(rota,ruido){
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const V=(...a)=>new T.Vector3(...a);
   function pinheiro(){
-    const pontos=[],cores=[];
-    function face(a,b,c,cor,k){
+    const pontos=[],cores=[],uv=[];
+    function face(a,b,c,cor,k,st=[.03,.5,.03,.5,.03,.5]){
+      uv.push(...st);
       for(const p of [a,b,c]){
         pontos.push(p.x,p.y,p.z);
         cores.push(k*cor.r,k*cor.g,k*cor.b);
@@ -143,31 +174,26 @@ export function mata(rota,ruido){
       const r=(.51+1.7*(1-t))*(.65+.46*rnd());
       const cor=verde.clone().multiplyScalar((.58+.82*t)*(.69+rnd()*.54));
       const p=V(0,y+.38,0),q=ang(a,r,y-.38+rnd()*.5);
-      const lateral=ang(a+Math.PI/2,.32*r,0);
-      const meio=p.clone().lerp(q,.54);
-      meio.y+=.09;
+      const lateral=ang(a+Math.PI/2,.46*r,0);
       for(const d of [-1,1]){
-        const b=meio.clone().addScaledVector(lateral,d);
-        b.y-=.31;
-        face(p,meio,b,cor,.81);
-        face(meio,q,b,cor,1.22);
-        for(let i=0;i<5;i++){
-          const u=i*.16;
-          const raiz=p.clone().lerp(q,u);
-          const ponta=p.clone().lerp(q,u+.31).addScaledVector(lateral,d*(1.22-u)*(.63+rnd()*.6));
-          ponta.y-=.18+rnd()*.36;
-          face(raiz,ponta,raiz.clone().lerp(q,.5),cor,.93+rnd()*.63);
-        }
+        const b=p.clone().addScaledVector(lateral,d);
+        const c=q.clone().addScaledVector(lateral,d*.73);
+        b.y-=.37;c.y-=.19;
+        const v=d<0?0:1;
+        face(p,q,b,cor,1.22,[.08,.5,1,.5,.08,v]);
+        face(b,q,c,cor,1.38,[.08,v,1,.5,1,v]);
       }
     }
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pontos,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     geo.setAttribute('color',new T.Float32BufferAttribute(cores,3));
     geo.computeVertexNormals();
     return geo;
   }
   const modelos=Array.from({length:4},pinheiro);
-  const folhas=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9,emissive:0x091513});
+  const folhas=new T.MeshStandardMaterial({map:ramagem(),alphaTest:.36,vertexColors:true,
+    side:T.DoubleSide,roughness:.9,emissive:0x091513});
   const pedra=new T.DodecahedronGeometry(1,0);
   const musgo=new T.MeshStandardMaterial({flatShading:true,roughness:.94});
   const matriz=new T.Object3D();
@@ -243,4 +269,23 @@ export function mata(rota,ruido){
   const terra=new T.Mesh(geo,solo);
   terra.receiveShadow=true;
   rota.add(terra,vegetacao(true));
+  // A câmera tem azimute fixo. As árvores pintadas ficam além das margens
+  // transitáveis, entre pinheiros volumétricos e o panorama distante.
+  const copa=new T.TextureLoader().load('arvore.png',()=>window.dispatchEvent(new Event('resize')));
+  copa.colorSpace=T.SRGBColorSpace;
+  const folha=new T.MeshLambertMaterial({map:copa,alphaTest:.42,side:T.DoubleSide,
+    emissiveMap:copa,emissive:0x686983});
+  const arvore=new T.PlaneGeometry(1,1).translate(0,.5,0);
+  const ancestrais=[[24.6,-4.3,8.1],[36.3,-1.43,7.8],[48.6,-1.38,8.6],[59.8,-2.9,9.2]];
+  const copas=new T.InstancedMesh(arvore,folha,ancestrais.length);
+  ancestrais.forEach(([x,z,t],i)=>{
+    matriz.position.set(x,-.28,z);
+    matriz.rotation.set(0,i%2?Math.PI:0,0);
+    matriz.scale.set(t,t,1);
+    matriz.updateMatrix();
+    copas.setMatrixAt(i,matriz.matrix);
+    copas.setColorAt(i,new T.Color([0x9caaba,0xcca881,0x94acca,0xba9b98][i]));
+  });
+  copas.castShadow=copas.receiveShadow=true;
+  rota.add(copas);
 }

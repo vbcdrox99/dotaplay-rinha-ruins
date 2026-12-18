@@ -1,5 +1,5 @@
 import * as T from './three.module.js';
-import { construirRuinas, viajante, fera, muralhaExterna, estrada } from './formas.js';
+import { construirRuinas, viajante, muralhaExterna, estrada } from './formas.js';
 import { prepararMateriais } from './materiais.js';
 
 import { mata } from './vegetacao.js';
@@ -57,8 +57,6 @@ const ruinas=construirRuinas(cena);
 const provisorio=new T.Group();
 cena.add(provisorio);
 viajante(provisorio);
-fera(provisorio,-5.05,-1.64,-2.2);
-fera(provisorio,5.48,1.45,2.08);
 const materiais=prepararMateriais(render,cena,camera,ruinas,provisorio);
 const grade = new T.GridHelper(24,24,0xffde9a,0xc1dded);
 grade.position.y=.075;
@@ -74,7 +72,18 @@ cena.add(muralha,trilha.rota);
 const regiao=document.querySelector('header small');
 const luz=prepararLuz(render,cena,camera,lua,ambiente,materiais);
 const jogador=luz.jogador,luta=jogador.combate.estado;
-const nomePatio='ALMIRANTE ABISSAL   /   RAINHA DO VÉU';
+const botaoNinja=el('trocar-ninja');
+if(opcoes.get('ninja')==='ocaso'){
+  jogador.selecionarModelo('ocaso');
+  botaoNinja.setAttribute('aria-pressed','true');
+}
+// Acesso direto para inspecionar os trechos da rota. R sempre volta ao pátio.
+const trecho=new Map([['ponte',16],['ruinas',27],['bosque',42],['clareira',56]]).get(opcoes.get('trecho'));
+if(trecho){
+  jogador.estado.x=(trecho+3.8)*Math.SQRT1_2;
+  jogador.estado.z=(3.8-trecho)*Math.SQRT1_2;
+}
+const nomePatio='PÁTIO DO SANTUÁRIO';
 const modos=['heroi','atmosfera','luz','modelo','antes','conceito'];
 const teclas=new Set();
 const comandos=new Set(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight']);
@@ -270,6 +279,14 @@ function atacar(alvo){
   if(!jogando()||!jogador.combate.atacar(alvo)) return;
   if(!animacao) controlar();
 }
+function trocarNinja(){
+  if(!jogando()) return;
+  jogador.selecionarModelo(jogador.modelo==='ocaso'?'cerejeira':'ocaso');
+  botaoNinja.setAttribute('aria-pressed',String(jogador.modelo==='ocaso'));
+  luz.limparPetalas();
+  desenhar();
+}
+botaoNinja.onclick=trocarNinja;
 canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0||!jogando()) return;
   const ret=canvas.getBoundingClientRect();
@@ -283,10 +300,12 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape') comparar('heroi');
   if(!jogando()) return;
   if(e.code==='Space'){
+    if(e.target===botaoNinja) return;
     e.preventDefault();
     if(!e.repeat) atacar();
   }
   if(e.code==='KeyR'&&!e.repeat) reiniciar();
+  if(e.code==='KeyB'&&!e.repeat) trocarNinja();
   if(comandos.has(e.code)){
     teclas.add(e.code);
     if(!animacao) controlar();

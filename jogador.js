@@ -1,7 +1,7 @@
 import * as T from './three.module.js';
 import { criarDuelista } from './guerreiro.js';
 import { criarCombate, ESCALA } from './combate.js';
-import { criarChefe, criarRainha } from './criaturas.js';
+import { criarGuardiao } from './guardiao.js';
 import { criarMovimento } from './movimento.js';
 import { texturasVFX } from './materiais.js';
 
@@ -31,7 +31,8 @@ float linearZ(float d){
 
 export const sombraGLSL=`
 uniform vec3 posHeroi;
-uniform vec3 posChefe;
+uniform vec2 posChefe;
+uniform vec4 posPunhos;
 uniform float nivelCavaleiro;
 
 uniform mat4 projetarSombra;
@@ -45,13 +46,12 @@ vec3 comporHeroi(vec3 fundo,vec2 tela){
   if(p.y<.26){
     vec2 uv=(projetarSombra*vec4(p,1.)).xy*.5+.5;
     float contato=exp(-5.6*dot(delta,delta));
-    vec2 distChefe=p.xz-posChefe.xz;
-    float r2=dot(distChefe,distChefe);
-    contato=max(contato,abs(posChefe.y)*exp(-.82*r2));
+    vec2 a=p.xz-posPunhos.xy, b=p.xz-posPunhos.zw;
+    vec2 centro=p.xz-posChefe;
+    contato=max(contato,.83*exp(-.76*dot(centro,centro)));
+    contato=max(contato,.91*exp(-6.*min(dot(a,a),dot(b,b))));
     float sombra=textureLod(sombraHeroi,uv,1.38).a;
     fundo*=1.-max(.76*contato,.66*sombra);
-    // Reflexo do redemoinho sobre as pedras.
-    fundo+=vec3(.01,.14,.12)*max(posChefe.y,0.)*exp(-.75*r2);
   }
   vec2 uv=uvJogador(tela);
   if(any(greaterThan(abs(uv-.5),vec2(.5)))) return fundo;
@@ -70,14 +70,19 @@ vec3 comporHeroi(vec3 fundo,vec2 tela){
 
 export function prepararJogador(render,camera,tipo){
   const vfx=texturasVFX();
-  const atual=criarDuelista();
+  let atual=criarDuelista(), modelo='cerejeira';
+  const modelos=new Map([[modelo,atual]]);
   const movimento=criarMovimento();
   const combate=criarCombate(movimento);
-  const chefe=criarChefe(),rainha=criarRainha();
+  const chefe=criarGuardiao();
+  // Uma única captura ambiental filtrada para os três materiais.
+  atual.pele.material.envMap=chefe.pele.material.envMap;
   const compacto=matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('leve');
+  const centroChefe=new T.Vector3();
+  let chefeDetalhado=false;
   const mundo=new T.Scene();
   const rastros=[criarRastro(mundo,vfx.corte),criarRastro(mundo,vfx.corte)];
-  mundo.add(chefe.raiz,rainha.raiz);
+  mundo.add(chefe.raiz);
   atual.raiz.scale.multiplyScalar(ESCALA);
 
   mundo.add(atual.raiz);
@@ -112,16 +117,34 @@ export function prepararJogador(render,camera,tipo){
     nivelCavaleiro:{value:0},
 
     sombraHeroi:{value:silhueta.texture},posHeroi:{value:atual.raiz.position},
-    posChefe:{value:new T.Vector3()},projetarSombra:{value:new T.Matrix4()},
+    posChefe:{value:new T.Vector2()},posPunhos:{value:new T.Vector4()},projetarSombra:{value:new T.Matrix4()},
     posGolpe:{value:new T.Vector3()},corGolpe:{value:new T.Vector3()},
     planosCam:{value:new T.Vector2(0,camera.far-camera.near)}
   };
+  function selecionarModelo(id){
+    if(id===modelo || (id!=='ocaso'&&id!=='cerejeira')) return;
+    if(!modelos.has(id)){
+      const novo=criarDuelista(id);
+      novo.pele.material.envMap=chefe.pele.material.envMap;
+      novo.raiz.scale.multiplyScalar(ESCALA);
+      modelos.set(id,novo);
+    }
+    const seguinte=modelos.get(id);
+    seguinte.raiz.position.copy(atual.raiz.position);
+    seguinte.raiz.rotation.copy(atual.raiz.rotation);
+    mundo.remove(atual.raiz);
+    mundo.add(seguinte.raiz);
+    atual=seguinte;
+    modelo=id;
+    uniformes.posHeroi.value=atual.raiz.position;
+  }
   function reiniciar(){
     combate.reiniciar();
     movimento.reiniciar();
     movimento.estado.giro=-2.66;
   }
   reiniciar();
+  let heroiDetalhado=false;
   function desenhar(cam=camera){
     const {raiz,pose}=atual;
     const e=movimento.estado;
@@ -130,15 +153,13 @@ export function prepararJogador(render,camera,tipo){
     raiz.rotation.y=e.giro;
     raiz.rotation.z=0;
     const luta=combate.estado;
+    const ocaso=modelo==='ocaso';
     const t=combate.progresso();
-    const perto=(cam.userData.distanciaFoco??32.5)<38;
     {
-      atual.detalhar(perto);
-      chefe.detalhar(!compacto&&perto);
-      chefe.posar(luta.chefe,luta.tempo,e);
-      rainha.detalhar(!compacto&&perto);
-      rainha.posar(luta.rainha,luta.tempo,e);
-      uniformes.posChefe.value.set(luta.chefe.x,1,luta.chefe.z);
+      chefe.posar(luta.chefe,luta.tempo);
+      const [esquerda,direita]=luta.chefe.apoios;
+      uniformes.posChefe.value.set(luta.chefe.x,luta.chefe.z);
+      uniformes.posPunhos.value.set(esquerda.x,esquerda.z,direita.x,direita.z);
       const atuar=(tempo,soArmas=false)=>pose(e.tempo,e.fase,e.marcha,e.corrida,e.curva,tempo,soArmas,luta.combo);
       const c=luta.combo%3;
 
@@ -155,7 +176,7 @@ export function prepararJogador(render,camera,tipo){
             atuar(Math.max(t0,t-j*.0088),true);
             r.amostrar(arma,j);
           }
-          r.concluir(t,t0,t1,c===2);
+          r.concluir(t,t0,t1,c===2,ocaso);
           r.fita.visible=true;
         });
       }
@@ -164,10 +185,12 @@ export function prepararJogador(render,camera,tipo){
       const flash=t>.25&&t<.65?Math.sin(T.MathUtils.clamp((t-.25)/.40,0,1)*Math.PI):0;
       const forcaFlash=flash*(c===2?1.45:.85);
       luzGolpe.intensity=flash*(c===2?26:15);
-      luzGolpe.color.setHex(0xff3cb6);
+      luzGolpe.color.setHex(ocaso?0xffa642:0xff3cb6);
       luzGolpe.position.set(e.x-Math.sin(e.giro)*.95,1.25,e.z-Math.cos(e.giro)*.95);
       uniformes.posGolpe.value.copy(luzGolpe.position);
-      uniformes.corGolpe.value.set(1.15*forcaFlash,.16*forcaFlash,.78*forcaFlash);
+      uniformes.corGolpe.value.set(1.15,.16,.78);
+      if(ocaso) uniformes.corGolpe.value.set(1.12,.47,.105);
+      uniformes.corGolpe.value.multiplyScalar(forcaFlash);
 
     }
     const seguir=cam.userData.estrada;
@@ -180,6 +203,19 @@ export function prepararJogador(render,camera,tipo){
     render.getDrawingBufferSize(tamanho);
     const fator=Math.min(1,Math.sqrt(2100000/(tamanho.x*tamanho.y)));
     alvo.setSize(Math.round(tamanho.x*fator),Math.round(tamanho.y*fator));
+    // Diâmetro projetado do Guardião (~4 m). Dois limiares evitam trocas
+    // repetidas quando a patrulha passa bem no limite de detalhe.
+    centroChefe.copy(chefe.raiz.position);
+    centroChefe.y+=2;
+    centroChefe.applyMatrix4(cam.matrixWorldInverse);
+    const profundidade=cam.isPerspectiveCamera ? Math.max(.1,-centroChefe.z) : 1;
+    const pixels=2*alvo.height*cam.projectionMatrix.elements[5]/profundidade;
+    chefeDetalhado=!compacto && pixels>(chefeDetalhado ? 174 : 195);
+    chefe.detalhar(chefeDetalhado);
+    const foco=cam.isPerspectiveCamera ? (cam.userData.distanciaFoco??32.5) : 1;
+    const alturaHeroi=.94*alvo.height*cam.projectionMatrix.elements[5]/foco;
+    heroiDetalhado=alturaHeroi>(heroiDetalhado ? 86 : 96);
+    atual.detalhar(heroiDetalhado);
     render.getClearColor(preto);
     const alfa=render.getClearAlpha();
     try{
@@ -187,19 +223,22 @@ export function prepararJogador(render,camera,tipo){
       render.setRenderTarget(alvo);
       render.render(mundo,cam);
       for(const r of rastros) r.fita.visible=false;
-      chefe.visibilidadeEfeitos(false);rainha.visibilidadeEfeitos(false);
+      chefe.detalhar(false);
       mundo.overrideMaterial=opaco;
+      atual.detalhar(false);
       render.setRenderTarget(silhueta);
       render.render(mundo,sol);
     }finally{
-      chefe.visibilidadeEfeitos(true);rainha.visibilidadeEfeitos(true);
+      atual.detalhar(heroiDetalhado);
+      chefe.detalhar(chefeDetalhado);
       mundo.overrideMaterial=null;
       render.setRenderTarget(null);
       render.setClearColor(preto,alfa);
     }
   }
-  return {...movimento,uniformes,desenhar,reiniciar,combate,chefe,rainha,atualizar:combate.atualizar,
-    armas:atual.armas,rastroAtivo:false};
+  return {...movimento,mundo,uniformes,desenhar,reiniciar,combate,chefe,
+    atualizar:combate.atualizar,selecionarModelo,rastroAtivo:false,
+    get modelo(){return modelo;},get duelista(){return atual.raiz;},get armas(){return atual.armas;}};
 }
 
 // Fita de golpe energizada usando a textura 2D pintada com Nano Banana (vfx-corte.jpg)
@@ -242,13 +281,16 @@ function criarRastro(mundo,mapaCorte){
   const ponto=new T.Vector3();
   function amostrar(arma,i){
     for(let j=0;j<2;j++){
-      arma.localToWorld(ponto.set(0,j?1.44:.16,0));
+      const trajetoria=arma.userData.trajetoria;
+      if(trajetoria) ponto.copy(j?trajetoria.ponta:trajetoria.base);
+      else ponto.set(0,j?1.44:.16,0);
+      arma.localToWorld(ponto);
       pos.setXYZ(2*i+j,ponto.x,ponto.y,ponto.z);
     }
   }
-  function concluir(t,t0,t1,final){
+  function concluir(t,t0,t1,final,ocaso){
     const ganho=final?1.32:1.05;
-    mat.uniforms.cor.value.set(2.6*ganho,.14,1.38*ganho);
+    mat.uniforms.cor.value.set(2.6,ocaso?1.12:.14,ocaso?.20:1.38).multiplyScalar(ganho);
     const prog=(t-t0)/(t1-t0);
     mat.uniforms.forca.value=T.MathUtils.smoothstep(t,t0,t0+.07)*(1-T.MathUtils.smoothstep(t,t1-.22,t1));
     mat.uniforms.erosao.value=T.MathUtils.smoothstep(prog,.42,1.)*.65;

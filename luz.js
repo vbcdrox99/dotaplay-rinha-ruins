@@ -59,7 +59,7 @@ ${nevoaGLSL}
 ${sombraGLSL}
 varying vec2 coord;
 uniform sampler2D suave, forte, efeitos;
-uniform sampler2D vale;
+uniform sampler2D vale, cordilheira;
 uniform vec4 janelaVale;
 uniform vec2 fontes, pulso;
 uniform float energia, umidade;
@@ -82,8 +82,21 @@ void main(){
     cor+=brilho*mix(energia,.62+.64*fogo,calor);
     // O panorama só ocupa pixels sem geometria, além do pátio.
     if(dinamico && texture2D(profundidade,coord).r>.9999){
-      vec3 distante=texture2D(vale,coord*janelaVale.xy+janelaVale.zw).rgb;
+      vec2 uvVale=coord*janelaVale.xy+janelaVale.zw;
+      vec3 distante=texture2D(vale,uvVale).rgb;
+      // A serra desloca-se menos que os pinheiros do vale.
+      vec2 uvSerra=vec2(.5+(coord.x-.5)*min(.89,janelaVale.x*1.58)+
+        (janelaVale.z-.5*(1.-janelaVale.x))*.19,.85-(1.-coord.y)*2.04);
+      vec3 serra=texture2D(cordilheira,uvSerra).rgb;
+      distante=mix(distante,serra,smoothstep(.675,.864,coord.y));
       cor=distante*vec3(.29,.34,.43)+vec3(.008,.017,.026);
+    }
+    // A luz da lâmina acompanha o impacto no relevo do piso e nas paredes.
+    if(jogador && corGolpe.r>.001){
+      float zCena=texture2D(profundidade,coord).r;
+      vec4 ponto=paraMundo*vec4(2.*coord-1.,2.*zCena-1.,1.);
+      vec3 dist=ponto.xyz/ponto.w-posGolpe;
+      cor+=corGolpe*exp(-.56*dot(dist,dist))*(.18+.45*umidade)*ao;
     }
     cor=enevoar(comporHeroi(cor,coord),coord);
     float vinheta=smoothstep(.20,.78,length((coord-.5)*vec2(1.06,1.)));
@@ -145,9 +158,9 @@ export function prepararLuz(render,cena,camera,lua,ambiente,materiais){
   };
   const final={
     ...clima.u,
-    vale:{value:null},janelaVale:{value:new T.Vector4()},
+    vale:{value:null},cordilheira:{value:null},janelaVale:{value:new T.Vector4()},
     suave:{value:suave.texture},forte:{value:forte.texture},efeitos:{value:efeitos.texture},
-    fontes:{value:new T.Vector2()},pulso:{value:new T.Vector2()},energia:{value:1},
+    fontes:{value:new T.Vector2()},pulso:materiais.pulso,energia:{value:1},
     dinamico:{value:false}
   };
   const tela=new T.Scene(),plana=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -222,6 +235,8 @@ export function prepararLuz(render,cena,camera,lua,ambiente,materiais){
         const vale=new T.TextureLoader().load('vale.png',()=>window.dispatchEvent(new Event('resize')));
         vale.colorSpace=T.SRGBColorSpace;
         final.vale.value=vale;
+        final.cordilheira.value=new T.TextureLoader().load('cordilheira.png',()=>window.dispatchEvent(new Event('resize')));
+        final.cordilheira.value.colorSpace=T.SRGBColorSpace;
       }
       const {x,z}=jogador.estado;
       const h=Math.min(.82,.69+(d-32.5)*.009),w=Math.min(.85,h*cam.aspect/2.5);

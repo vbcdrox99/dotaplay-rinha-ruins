@@ -1,9 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarCombate } from './combate.js';
-import { criarMovimento, livre } from './movimento.js';
+import { criarMovimento, livre, livreArena, progressao } from './movimento.js';
 
 const parado=new Set();
+test('Shift+D atravessa a ponte e o bosque em diferentes fases das patrulhas',()=>{
+  const correr=new Set(['ShiftLeft','KeyD']);
+  for(const espera of [0,3,6,9,12,15,18,21]){
+    const movimento=criarMovimento();
+    movimento.mapa(livreArena);
+    const combate=criarCombate(movimento);
+    for(let i=0;i<60*espera;i++)combate.atualizar(1/60,parado);
+    for(let i=0;i<60*16;i++)combate.atualizar(1/60,correr);
+    const {x,z}=movimento.estado;
+    assert.ok(progressao(x,z)>55);
+  }
+});
 function arena(){
   const movimento=criarMovimento();
   const combate=criarCombate(movimento);
@@ -32,23 +44,41 @@ test('golpes concluem, miram no alvo clicado e alternam o combo de 3 movimentos'
   assert.ok(Math.abs(heroi.giro+Math.PI/2)<.001);
 });
 
-test('os dois chefes patrulham lentamente, respeitam o espaço de cada um e voltam ao início',()=>{
+test('o Guardião é o único obstáculo móvel e reinicia no pátio',()=>{
   const {combate,heroi,e,passar}=arena();
-  assert.deepEqual(e.feras,[e.chefe,e.rainha]);
-  const posicoes=()=>e.feras.map(c=>[c.x,c.z]);
-  const inicio=posicoes(),alcance=[0,0];
-  for(let i=0;i<90*60;i++){
-    const antes=posicoes();
+  assert.deepEqual(e.obstaculos,[e.chefe]);
+  const inicio=structuredClone(e.chefe);
+  const visitados=new Set();
+  for(let i=0;i<60*90;i++){
+    const c=e.chefe,{x,z}=c;
     passar(1);
-    assert.ok(Math.hypot(e.chefe.x-e.rainha.x,e.chefe.z-e.rainha.z)>=3.94);
-    e.feras.forEach((c,j)=>{
-      assert.ok(livre(c.x,c.z,[]));
-      assert.ok(Math.hypot(c.x-heroi.x,c.z-heroi.z)>=c.raio+.59);
-      assert.ok(Math.hypot(c.x-antes[j][0],c.z-antes[j][1])<=.55/60+1e-8);
-      alcance[j]=Math.max(alcance[j],Math.hypot(c.x-inicio[j][0],c.z-inicio[j][1]));
-    });
+    visitados.add(c.destino);
+    assert.ok(livre(c.x,c.z,[]));
+    assert.ok(!livre(c.x,c.z,e.obstaculos));
+    assert.ok(Math.hypot(c.x-heroi.x,c.z-heroi.z)>=c.raio);
+    assert.ok(Math.hypot(c.x-x,c.z-z)<=c.velocidade/60+1e-8);
   }
-  assert.ok(alcance.every(d=>d>1.5));
+  assert.equal(visitados.size,5);
   combate.reiniciar();
-  assert.deepEqual(posicoes(),inicio);
+  assert.deepEqual(e.chefe,inicio);
+  assert.deepEqual(e.obstaculos,[e.chefe]);
+});
+
+test('o Guardião transfere o peso entre os punhos sem arrastar o apoio',()=>{
+  for(const dt of [1/60,.08]){
+    const {combate,e}=arena();
+    const levantou=new Set();
+    for(let i=0;i<42/dt;i++){
+      const antes=e.chefe.apoios.map(p=>[p.x,p.z]);
+      combate.atualizar(dt,parado);
+      const firmes=[0,0];
+      e.chefe.apoios.forEach((p,j)=>{
+        assert.ok(p.y>=0 && p.y<=.35);
+        if(p.y>.1) levantou.add(j);
+        if(p.y===0 && p.x===antes[j][0] && p.z===antes[j][1]) firmes[p.mao?0:1]++;
+      });
+      assert.ok(firmes.every(n=>n>=1));
+    }
+    assert.equal(levantou.size,4);
+  }
 });

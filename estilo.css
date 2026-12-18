@@ -68,5 +68,6 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#aa2835,#ef685
 @media(max-width:1040px){#combate{bottom:calc(3% + 87px);height:35px}#vida{top:128px}}
 @media(max-width:660px){#combate{bottom:calc(3% + 122px)}#comandos{gap:5px;flex-wrap:wrap;width:98%;justify-content:center}#comandos kbd{min-width:0}}
 
-#comandos a{display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:5px;pointer-events:auto;background:#0e151eef;border:1px solid #b79861;color:#ffdf9f;font-size:12px;height:30px;padding:0 10px}
-#comandos a:hover{background:#473622}
+#trocar-ninja{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:5px;pointer-events:auto;background:#0e151eef;border:1px solid #b79861;color:#ffdf9f;font-size:12px;height:30px;padding:0 10px}
+#trocar-ninja:hover,#trocar-ninja[aria-pressed=true]{background:#473622}
+#trocar-ninja kbd{min-width:0;margin:0}

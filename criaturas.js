@@ -940,6 +940,12 @@ export function criarRainha(){
       E.fechar();esferas.push({elo,s,j});
     }
   }
+  return animarRegente({raiz,tempo,marcha,mat,flutua,tronco,cabeca,asas,bracos,esferas});
+}
+
+// O modelo esculpido e o procedural compartilham o ciclo e os mesmos efeitos.
+export { acabamento, lote, pena };
+export function animarRegente({raiz,tempo,marcha,mat,flutua,tronco,cabeca,asas,bracos,esferas}){
   const manto=grupo(raiz),M=lote(manto,mat,'Véus inferiores');
   for(let j=0;j<26;j++){
     const a=j*2.4,r=.67+.38*sin(j*8.);
@@ -957,7 +963,7 @@ export function criarRainha(){
   function detalhar(alto){
     for(const o of pecas){
       const g=o.geometry;
-      g.setDrawRange(0,alto?g.index.count:g.userData.simples);
+      g.setDrawRange(0,alto?g.index.count:(g.userData.simples??g.index.count));
     }
     fumo.count=alto?48:27;
   }
@@ -987,6 +993,6 @@ export function criarRainha(){
     manto.rotation.y=.29*sin(t*.87);manto.position.z=-.14*m;manto.position.y=.06*ar;
     manto.scale.set(1+.13*m,1+.04*ar,1+.14*m);
   }
-  return {raiz,posar,detalhar,bracos,tronco,fumo,visibilidadeEfeitos:v=>fumo.visible=v};
+  return {raiz,posar,detalhar,bracos,tronco,fumo,manto,visibilidadeEfeitos:v=>fumo.visible=v};
 }
 
