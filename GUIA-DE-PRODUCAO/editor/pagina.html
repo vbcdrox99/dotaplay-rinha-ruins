@@ -1,0 +1,98 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oficina de cenários · v6</title>
+<style>
+*{box-sizing:border-box}body{color:#ecede5;background:#0e191c;font:15px/1.5 system-ui;margin:0;--gold:#ecc686;--line:#344549}
+main{width:min(1320px,94%);margin:4vh auto}h1{font:36px Georgia;margin:6px 0}h2{font:22px Georgia;color:var(--gold);margin:0 0 14px}
+small,strong{color:var(--gold);letter-spacing:.08em}p{color:#bed0cc;margin:6px 0 16px}
+article{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+section{background:#142528;border:1px solid var(--line);border-radius:10px;padding:20px}
+label{display:block;margin:5px 0}select,textarea,input[type=text],button{font:inherit;color:inherit;background:#0c1a1e;border:1px solid #456062;border-radius:5px;padding:8px;width:100%}
+button{cursor:pointer;width:auto;padding:9px 16px}button:hover,button:focus{border-color:var(--gold)}input{accent-color:var(--gold)}
+#save{background:var(--gold);color:#17272b;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row label{flex:1;min-width:130px}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;color:#f5d49c}#out{font:14px/1.6 Consolas,monospace;height:52vh;margin:8px 0;padding:16px}#status{color:#9de3d0}#count{font-size:13px;color:#aac0bc}
+#right{position:sticky;top:2vh}.list{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:14px}a{color:#a6dedb}
+@media(max-width:850px){article,.list{grid-template-columns:1fr}#right{position:static}h1{font-size:28px}}
+</style>
+<main><small>MMORPG　 /　 DIREÇÃO DE ARTE　 /　 06</small><h1>Oficina de cenários</h1>
+<p>Monte um pedido local. Baixe o texto e anexe à IA junto com a imagem principal. Para continuar, inclua o estado anterior ou dê acesso ao projeto.</p>
+<article><section><h2>01　Defina o pedido</h2>
+<label>Formato<select id="type"><option>Mapa jogável em Three.js</option><option>Estudo de vídeo</option><option>Criar prompt para imagem</option><option>Cena editável no Maya</option><option>Consulta de identidade visual</option></select></label>
+<div id="stepsPanel"><div class="row"><label>Começar em<select id="from"></select></label><label>Terminar em<select id="to"></select></label></div>
+<label><input type="checkbox" id="direct"> Criar do zero até a etapa final</label>
+<label>Base ou versão aprovada, se houver<input type="text" id="prev" placeholder="Ex. P02-v03 na pasta do mapa"></label></div>
+<label>Observações do autor<textarea id="notes" rows="3" placeholder="Ex. Preservar a ponte estreita. A névoa só aparece no vale."></textarea></label>
+<div id="mapPanel"><label>Ambiente<select id="place"><option value="">Seguir o concept</option></select></label>
+<label><input type="checkbox" id="autoMat" checked> Sugerir materiais do ambiente</label>
+<label>Influência da Ancoragem<select id="level"><option value="">Seguir o concept</option></select></label>
+<label><input type="checkbox" id="look"> Direção artística do universo</label>
+<label><input type="checkbox" id="render"> Acabamento A e influência B</label>
+
+<label><input type="checkbox" id="combat"> Hierarquia visual de combate</label>
+<label><input type="checkbox" id="universo"> Incluir o universo do jogo · Ano 847</label><details open><summary>Materiais relevantes</summary><div id="mats" class="list"></div></details>
+<details><summary>Luz, vento e atmosfera</summary><div id="weather" class="list"></div></details>
+<details><summary>Incluir anexos técnicos</summary>
+<label><input type="checkbox" id="tech"> Câmera, qualidade e custos</label>
+<label><input type="checkbox" id="extra"> Avaliação, revisão e ficha</label>
+</details>
+<p>Sem escolhas extras, a referência orienta os materiais e o clima.</p></div><p id="tip" hidden></p>
+<div class="row"><button id="reset">Recomeçar</button><a href="GUIA-COMPLETO.md">Manual completo</a></div></section>
+<section id="right"><h2>02　Pedido pronto para anexar</h2><div id="count"></div>
+<textarea id="out" aria-label="Pedido gerado" readonly></textarea>
+<div class="row"><button id="save">Baixar .md</button><button id="copy">Copiar texto</button><output id="status"></output></div>
+<p>A imagem é anexada separadamente. Nenhum dado é enviado por esta página.</p></section></article></main>
+<script>
+const data=/*CONTEUDO*/,id=s=>document.getElementById(s)
+for(const key of ['from','to'])data.stepText.forEach((s,i)=>id(key).add(new Option(s.split('\n')[0].slice(3),i+1)))
+for(const [key,arr] of [['mats',data.matText],['weather',data.climateText]])arr.forEach((s,i)=>{
+ const l=document.createElement('label'),x=document.createElement('input')
+ x.type='checkbox';x.value=i;l.append(x,' '+s.split('\n')[0].slice(4));id(key).append(l)
+})
+data.places.forEach(([s],i)=>id('place').add(new Option(s,String(i))))
+data.levels.forEach((s,i)=>id('level').add(new Option(i+' · '+s.split(' · ')[0],String(i))))
+function build(e){
+ const format=id('type').value,isImage=format==='Criar prompt para imagem',isIdentity=format==='Consulta de identidade visual'
+ id('stepsPanel').hidden=id('mapPanel').hidden=isImage||isIdentity
+ id('tip').hidden=!(isImage||isIdentity)
+ if(isImage||isIdentity){
+  const title=isImage?'Referências para prompt de imagem':'Consultar identidade'
+  id('tip').textContent=isImage?'Envie este texto e de uma a três referências à IA que vai escrever o prompt. No gerador de imagens, cole a resposta, anexe novamente a referência original e selecione a mesma proporção.':'Descreva o personagem, local, armadura ou objeto nas observações. A identidade completa acompanha a consulta.'
+  const memo=id('notes').value.trim()
+  id('out').value=[isImage?data.transform:data.identity,isIdentity?data.consult:'',memo?'Observações do autor\n'+memo:''].filter(Boolean).join('\n\n')
+  id('count').textContent=title+' · '+id('out').value.length.toLocaleString('pt-BR')+' caracteres'
+  id('status').textContent=''
+  return isImage?'Pedir-prompt-de-imagem.md':'Consultar-identidade.md'
+ }
+ const from=id('from'),to=id('to')
+ if(+from.value>+to.value){if(e?.target===to)from.value=to.value;else to.value=from.value}
+ from.disabled=id('direct').checked
+ const a=from.disabled?1:+from.value,b=+to.value
+ const task=a===b?'P'+a:'P'+a+' até P'+b
+ const isMaya=format==='Cena editável no Maya'
+ const body=isMaya?[data.base.split('## Contrato funcional')[0],data.maya,...data.stepText.slice(a-1,b),'Para esta entrega prevalece o contrato Maya. Use testes de motor apenas como critérios futuros de integração.']:[data.base,...data.stepText.slice(a-1,b)]
+ const choice=id('place').value,place=choice===''?null:data.places[+choice]
+ if(place)body.push('### '+place[0]+'\n\n'+place[1])
+ const level=id('level').value||((id('universo').checked||id('look').checked)?'1':'')
+ if(level!=='')body.push('Influência visual sugerida · nível '+level+' — '+data.levels[+level]+' A observação e o concept prevalecem. Não inventar mecânicas.')
+ if(id('look').checked)body.push(data.style)
+ if(id('render').checked)body.push(data.render)
+ if(id('combat').checked)body.push(data.combat)
+ if(id('tech').checked)body.push(data.budgets)
+ for(const [key,intro,arr] of [['mats',data.matIntro,data.matText],['weather',data.climateIntro,data.climateText]]){
+  const items=[...id(key).querySelectorAll('input:checked')].map(x=>arr[+x.value])
+  if(key==='mats'&&place&&id('autoMat').checked)for(const i of place[2])if(!items.includes(arr[i]))items.push(arr[i])
+  if(items.length)body.push(intro,...items)
+ }
+ for(const k of ['tech','extra','universo'])if(id(k).checked)body.push(data[k])
+ body.push('## Pedido atual',id('type').value+' · '+task+'. '+(from.disabled?'Iniciar do zero. ':'')+'Salvar cada etapa. Parar ao concluir P'+b+'.')
+ if(id('prev').value.trim()&&!from.disabled)body.push('Base indicada pelo autor — '+id('prev').value.trim())
+ if(id('notes').value.trim())body.push('Observações do autor\n\n'+id('notes').value.trim())
+ id('out').value=body.join('\n\n');id('count').textContent=task+' · '+(b-a+1)+' etapa(s) · '+id('out').value.length.toLocaleString('pt-BR')+' caracteres'
+ id('status').textContent='';return 'Pedido-P'+a+'-P'+b+'.md'
+}
+document.querySelector('section').addEventListener('input',build)
+id('save').onclick=()=>{const a=document.createElement('a');a.download=build();a.href=URL.createObjectURL(new Blob([id('out').value],{type:'text/markdown;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+id('copy').onclick=async()=>{try{await navigator.clipboard.writeText(id('out').value);id('status').textContent='Copiado'}catch{id('out').select();id('status').textContent='Use Ctrl+C'}}
+id('reset').onclick=()=>{document.querySelectorAll('input,select,textarea').forEach(x=>{if(x.type==='checkbox')x.checked=x.defaultChecked;else if(x.tagName==='SELECT')x.selectedIndex=0;else x.value='' });build()}
+build()
+</script></html>

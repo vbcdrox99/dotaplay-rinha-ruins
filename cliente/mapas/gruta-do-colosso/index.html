@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Gruta do Colosso</title>
+<style>
+#comparison{white-space:pre;font-size:12px;color:#e1c79d}
+@media(max-width:1350px){nav strong{display:none}}
+body{margin:0;background:#17191b;color:#eee;font:13px system-ui;overflow:hidden}canvas{display:block}nav,footer,#alchemy,#dummyInfo{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;background:#17191bec;padding:7px 12px;border-radius:6px}nav{top:12px}footer{bottom:10px}#alchemy{bottom:52px;text-align:center}#dummyInfo{top:70px}
+button,select{font:inherit;color:inherit;background:#393d40;border:1px solid #666;border-radius:4px;padding:5px 8px;cursor:pointer}b,strong{color:#e1c79d;margin-right:6px}em{margin-left:5px}#castInfo{font-size:11px}body.clean :is(nav,footer,#alchemy,#dummyInfo){display:none}
+body{background:#091415;color:#deebe6;font:12px system-ui}
+nav,footer,#alchemy,#dummyInfo{background:linear-gradient(110deg,#0a161bf5,#132427e8);border:1px solid #b3c5ad45;box-shadow:0 3px 14px #0005;backdrop-filter:blur(9px)}
+nav{display:flex;align-items:center;gap:5px;max-width:96vw;justify-content:center;flex-wrap:wrap}
+strong{letter-spacing:1.1px;font-size:11px}button,select{background:#1e3034;border-color:#445454;padding:6px 9px}button:hover,button.active{color:#f6dda3;background:#344746;border-color:#b8a778}
+#fps{color:#bfd3ca;font-variant-numeric:tabular-nums;min-width:122px;text-align:center}footer{font-size:11px;color:#c0d3d0}#alchemy button{padding:9px 10px;white-space:nowrap}#alchemy button.lit{color:#fff3d0;border-color:#ffbc58;background:#573919}#alchemy b{color:#eac380}
+@media(max-width:1070px){nav,footer,#alchemy{width:94%;text-align:center;white-space:normal;font-size:11px}}
+nav{width:max-content}
+aside{position:fixed;top:14px;left:14px;background:#0b191dee;border:1px solid #b3c5ad45;border-radius:6px;padding:9px 13px;color:#dbe6df;line-height:1.65;font-variant-numeric:tabular-nums;pointer-events:none}
+#fps{color:#edce91}body.clean aside{display:none}
+@media(max-width:1220px){aside{top:auto;bottom:54px;font-size:11px}}
+@media(max-width:930px){aside{top:100px;bottom:auto}}
+#alchemy button{border-bottom:2px solid #5cbd9c}#alchemy button:last-child{font-weight:650;font-style:italic;border-color:#ddaa58;background:repeating-linear-gradient(125deg,#493322 0 3px,#41301f 3px 5px)}#alchemy button:last-child.lit{color:#fff;border-color:#ffe096}
+#castInfo{color:#ffe4b5}@media(max-width:1320px){#alchemy{width:96%;white-space:normal}}#dummyInfo{cursor:crosshair}#dummyInfo.focus{border-color:#ffc570;color:#ffdf94}</style><body><nav><strong>GRUTA DO COLOSSO</strong>  <button id="vista">Panorama</button> <button id="iso">Jogar</button> <button id="portrait">Her&#243;i</button> <button id="tab">Inspecionar</button> <button id="light">Dia</button> <select id="quality"><option>Máximo</option><option>Médio</option><option>Baixo</option></select> <label><input type="checkbox" id="dummy">Alvo</label> <label><input type="checkbox" id="far">Distante</label> <button id="measure">Medir</button> </nav><aside title="Totais por quadro, incluindo sombras e reflexo"><span id="fps">Aquecendo…</span><div id="calls"></div><div id="tris"></div><div id="comparison"></div></aside>
+<div id="dummyInfo" hidden></div><div id="alchemy" hidden><div id="castInfo"></div>
+<button title="Jade · 2 s"><b>1</b>Eclipse Âmbar</button>
+<button title="Âmbar · 1,5 s · Mirar no piso"><b>2</b>Queda Astral</button>
+<button title="Jade · 1,9 s · Selecionar alvo"><b>3</b>Eco Fantasma</button>
+<button title="2 s · Estudo de quadrinhos"><b>4</b>Eclipse Âmbar Comic</button>
+<button title="Inversão gravitacional e colapso"><b>5</b>Zênite Invertido</button>
+<select id="zenTime" aria-label="Duração do Zênite" style="background:#192436;color:#eee;border:1px solid #8279b9;border-radius:5px;padding:5px">
+<option value="2800">2,8 s</option><option value="3200" selected>3,2 s</option><option value="3600">3,6 s</option></select>
+<button title="Colapso de Dupla Fenda · engajamento e dano em área"><b>6</b>Colapso de Dupla Fenda</button>
+<select id="riftTime" aria-label="Duração do Colapso de Dupla Fenda" style="background:#192436;color:#eee;border:1px solid #bf8747;border-radius:5px;padding:5px">
+<option value="3200">3,2 s</option><option value="3600" selected>3,6 s</option><option value="4000">4,0 s</option></select></div>
+
+
+<footer>WASD ou botão direito · Shift corre · Roda aproxima · Tab inspeciona · N luz · Golpes 1–6 ou F · P panorama · H interface · R início</footer>
+<script type="module" src="./src/main.ts"></script></body></html>

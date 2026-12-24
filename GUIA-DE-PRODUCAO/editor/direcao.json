@@ -1,0 +1,85 @@
+{
+  "levels": [
+    "Estável · Física local normal. Nenhum efeito de anomalia. Conte o passado pelos materiais e pela ocupação.",
+    "Residual · Padrão provisório para mapas da Ancoragem. Escolha um sinal local discreto, como poeira em curva ou uma pedra suspensa. Fora da vizinhança, mantenha o ambiente natural. Se o concept não comportar o sinal, use nível 0.",
+    "Alterado · Uma causa localizada afeta dois materiais, como uma raiz desviada e uma falha radial no solo. Deixe a área de travessia calma.",
+    "Instável · Delimite bolsões por detritos, vegetação ou água desviada. Indique entrada, núcleo e saída. Não altere controles nem dano sem pedido.",
+    "Ruptura · Reserve uma vista para grandes massas deslocadas ou uma passagem entre mundos. Preserve a silhueta da rota e o espaço de combate.",
+    "Proximidade da estrutura · Reserve para um concept dedicado. Escala impossível, órbitas e enquadramentos excepcionais. Ofereça uma área de repouso entre eventos."
+  ],
+  "places": [
+    [
+      "Floresta",
+      "Organize a navegação pelos intervalos dos troncos. Agrupe copas por exposição, raízes pela umidade e sub-bosque nas bordas. Confira se clareiras e ameaças permanecem legíveis sob sombra. Oculte só a copa que interceptar a câmera.",
+      [
+        5,
+        6,
+        1
+      ]
+    ],
+    [
+      "Cidade e bastião",
+      "Estabeleça um marco por distrito, rotas de serviço e um eixo público. Varie módulos pelas reformas e pelo uso. Preserve portas, bancas e pontes legíveis no zoom aberto. Teste aglomeração nos acessos e procure fachadas repetidas.",
+      [
+        0,
+        2,
+        5
+      ]
+    ],
+    [
+      "Ruínas",
+      "Desenhe a estrutura original e uma direção de colapso. Mantenha uma peça inteira como pista. Varie fratura e apoio. Espalhe fragmentos por gravidade e confira se o jogador distingue piso de escombro.",
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    [
+      "Caverna",
+      "Defina litologia, direção das fissuras e caminho da água. Oriente a leitura por aberturas e luz refletida. Corte o teto entre câmera e personagem. Teste o encontro de parede, piso e passagem estreita nas duas direções.",
+      [
+        0,
+        1,
+        8
+      ]
+    ],
+    [
+      "Dungeon",
+      "Antes de detalhar, desenhe o grafo de entrada, decisão, risco, recompensa e retorno conforme o concept. Nomeie portas, atalhos e alterações de altura. Dê a cada sala uma silhueta e uma pista de saída. Teste a aproximação de cada porta com o grupo, a volta depois de abrir o atalho e a visibilidade do alvo junto à parede. Separe teto e fachadas em módulos ocultáveis, mantenha a colisão estável. Reserve contraste para avisos de risco. Não crie encontros nem regras de combate sem pedido.",
+      [
+        0,
+        2
+      ]
+    ],
+    [
+      "Deserto",
+      "Use vento e relevo para orientar dunas, trilhas e a soterragem dos marcos. Agrupe crostas e cascalho no lado protegido. Preserve contraste no chão claro. Revise névoa e horizonte sem apagar perigos distantes.",
+      [
+        1,
+        0
+      ]
+    ],
+    [
+      "Região aquática",
+      "Estabeleça nível da água, sentido de fluxo, borda de inundação e profundidade aparente. Diferencie travessia, margem e abismo pela forma do fundo. Compare reflexos de dia e à noite com avisos sobrepostos.",
+      [
+        8,
+        1,
+        6
+      ]
+    ],
+    [
+      "Mundo alienígena",
+      "Escolha uma regra física, uma forma dominante e uma adaptação biológica coerente. Reaplique em relevo, escala e materiais. Forneça referência de tamanho terrestre. Não associe o bioma a um planeta canônico sem definição do autor.",
+      [
+        0,
+        6,
+        10
+      ]
+    ]
+  ],
+  "style": "## Fantasia cósmica pós-Ancoragem\n\nDireção aprovada para este universo. A paisagem deve parecer habitável depois de séculos de transformação. A beleza melancólica nasce do contraste entre lugares calmos e sinais de uma catástrofe antiga. Preserve momentos de silêncio visual.\n\n### Linguagem de formas\n\nUse a pintura escultórica de No Rest for the Wicked como referência de acabamento, a leitura isométrica de Path of Exile 2 para rotas e a monumentalidade de Aion 2 para escala. Crie formas originais segundo o concept. Faça a escultura funcionar sem a textura. Mostre o peso nos apoios, a idade nas transições e a direção da força nos danos. Círculos incompletos, cortes verticais, perfurações e arcos deslocados formam uma família possível. Escolha um motivo e repita em outra escala somente quando a história justificar.\n\n### Paleta de referência\n\n| Função | Cor de partida | Uso |\n|---|---|---|\n| Profundidade | #101B29 | Oclusão fria |\n| Mineral | #354654 | Planos de ardósia |\n| Vegetação | #485442 | Musgo e adaptações terrestres |\n| Tecnologia | #825039 | Oxidação |\n| Borda | #C5BDA2 | Superfície exposta |\n| Acreção | #E7A34B | Luz cósmica localizada |\n| Instabilidade | #7954B8 | Anomalia espacial |\n| Energia estabilizada | #69D5D8 | Núcleo ou tecnologia ativa |\n\nComece com 70% de campo pouco saturado, 20% de estruturas e até 10% de acentos quando existirem. Preserve as relações de luminosidade se o bioma pedir outras cores. Use a cor do céu para sugerir a influência cósmica sem exigir a visão do céu. Reserve os maiores contrastes para as prioridades jogáveis.\n\n### Ano 847\n\nMostre uma função antiga, o processo que a transformou e a ocupação atual. Uma parede de concreto pode ter virado encosta, com trilhas na laje e raízes atravessando armaduras. Em outra zona, a natureza pode estar quase intacta. Não distribua tecnologia, portais nem flutuação por obrigação.",
+  "render": "## Receita de acabamento A e influência B\n\n**A · Pintura e luz.** Ajuste primeiro a luz sem efeitos. Verifique áreas claras, sombras e tom médio em cinza. Preserve o contraste do herói. Faça o rebatimento de luz antes da conversão tonal. Aplique a correção de cor uma vez, mantendo a interface fora do tratamento. O laboratório usa curva e LUT de canais no material do ambiente, matiz frio nas sombras, leve aquecimento das altas luzes e intensidade menor à noite. A luz indireta é aproximada. Faça o brilho seletivo acompanhar apenas fontes emissivas. Aqui um halo aditivo substitui a necessidade de uma cadeia de bloom em tela cheia. Compare brilho 0, padrão e máximo.\n\n**Fundo.** Primeiro reduza o contraste pela distância. No laboratório a textura mineral usa viés progressivo de mipmap de 0 a 1,85 entre raios de 12,8 e 23 unidades do centro da arena. Em mapas maiores, use a distância à área jogável visível e preserve o setor do jogador. No Baixo o viés extra fica desligado. Reprove linhas trêmulas, silhuetas apagadas ou qualquer desfoque sobre o combate. Motion blur, tilt-shift, profundidade de campo permanente, aberração cromática, granulação e contorno preto ficam desligados por padrão.\n\n**B · Gravidade residual.** Identifique o ponto causador no concept. Para uma órbita localizada, reutilize poucas instâncias de detritos com fase inicial distribuída e velocidade angular baixa. Derive posição do tempo em segundos. Projete a elipse conforme o plano do fenômeno. Faça uma fração da poeira seguir o mesmo centro. Uma luz âmbar parcial pode sugerir energia na borda. Deixe o eixo livre. O laboratório reutiliza 9 fragmentos e parte da poeira existente, sem alterar colisões. A trajetória é artística e não simula gravitação real.\n\n**Ablação.** Salve base, A, B e A+B com câmera, semente e tempo fixos. Compare na aproximação, em miniatura, à noite e sem energia. Se o olho procurar a anomalia antes da rota, reduza primeiro a área emissiva, depois a intensidade e por último a quantidade. Controle a suavização separadamente. Compare o custo de cada opção em movimento no hardware alvo.",
+  "combat": "## Prioridade visual · padrão aprovado para implementação futura\n\n1. Ataque evitável e indicador de perigo.\n2. Avatar controlado.\n3. Habilidade própria.\n4. Inimigo, chefe e alvo selecionado.\n5. Efeito de aliado necessário à decisão.\n6. Objeto interativo.\n7. Decoração do ambiente.\n\nEm sobreposição, preserve contorno, duração e posição dos avisos. Reduza primeiro partículas de fundo, brilho decorativo e distorção. Depois limite efeitos redundantes de aliados. Nenhuma indicação essencial pode depender só da cor. Compare os três perfis com a mesma ameaça em sombra, sobre água e contra luz. O experimento C e o controle dinâmico durante combate permanecem adiados."
+}

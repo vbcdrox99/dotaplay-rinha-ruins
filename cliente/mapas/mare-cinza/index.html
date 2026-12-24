@@ -1,0 +1,57 @@
+<!doctype html><html lang="pt-BR" data-step="10" data-rev="11" data-study="0"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentinela · Maré Cinza</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#172731;color:#eae8dd;font:13px/1.4 system-ui;--line:#bfab8166;--glass:#0b171eef;--gold:#dec18b}
+canvas{display:block}header,nav,aside,section,footer{position:fixed;z-index:3;border:1px solid var(--line);background:var(--glass);box-shadow:0 6px 22px #0003;border-radius:6px}
+header{top:18px;left:18px;padding:11px 16px;min-width:245px;border-left:3px solid var(--gold)}
+strong{font:17px Georgia;letter-spacing:2.6px}small{color:var(--gold);margin-left:9px;font-weight:700;vertical-align:2px}
+output{display:block;font:12px/1.55 Consolas,monospace;color:#c3dddd;white-space:pre-line;margin-top:5px}
+nav{right:18px;top:18px;padding:6px;display:flex;gap:4px}
+button,select{background:#162831;color:inherit;border:1px solid #9aaeb13d;padding:8px 10px;border-radius:4px;cursor:pointer;font:inherit}
+button:hover,select:hover{border-color:var(--gold)}button.active{background:#ddc99f;color:#1e272a}button:disabled{opacity:.5}aside,section{right:18px;top:78px;width:280px;padding:16px}
+label{display:grid;gap:6px;margin-bottom:12px}input{accent-color:var(--gold)}a{color:#b4edf4}p{margin:0 0 10px;color:#c6d8dc}
+section button{margin-right:8px}#meter{white-space:pre-line;margin:12px 0;font:12px/1.6 Consolas,monospace}
+footer{bottom:14px;left:50%;transform:translateX(-50%);padding:8px 14px;color:#d2dcdb;white-space:nowrap;font-size:12px}
+.busy nav,.busy aside,.busy section,.busy canvas{pointer-events:none}
+#lens{display:none}.combat canvas{filter:contrast(1.10) saturate(.90)}
+.combat #lens{display:block;position:fixed;z-index:1;inset:0;pointer-events:none;backdrop-filter:blur(1.5px);mask-image:radial-gradient(ellipse 90% 53% at center,transparent 71%,#0009 100%)}
+nav button[aria-pressed=true]{background:#574328;color:#fff0c9;border-color:#cba464}#looks{white-space:nowrap}#looks button{height:100%}
+@media(max-width:1340px){header{top:8px;left:8px;padding:6px 10px}nav{top:83px;right:8px;max-width:96vw;flex-wrap:wrap}aside,section{top:182px;right:8px;max-height:55vh;overflow:auto}footer{white-space:normal;width:94%}button,select{padding:6px}}
+</style>
+<header><strong>MARÉ CINZA</strong><small id="badge"></small><output></output></header>
+<style>.foto header,.foto nav,.foto footer{display:none}#steps{max-width:145px}#revision{max-width:165px}</style><nav><select id="revision" aria-label="Revisão"><option>P10 · Original</option><option>R1 · Relevo</option><option>R2 · Pintura</option><option>R3 · Integração</option><option>R4 · Escultura</option><option>R5 · Pintura</option><option>R6 · Iluminação</option><option>R7 · Horizonte</option><option>R8 · Vestígios</option><option>R9 · Atmosfera</option><option>R10 · Acabamento</option><option>R11 · Bruma salina</option></select><select id="steps" aria-label="Etapa"><option>P1 · Forma</option><option>P2 · Ruínas</option><option>P3 · Luz</option><option>P4 · Materiais</option><option>P5 · Movimento</option><option>P6 · Desempenho</option><option>P7 · Acabamento</option><option>P8 · Atmosfera</option><option>P9 · Movimento GPU</option><option>P10 · Combate</option></select>
+<span id="looks" title="B alterna entre R10 e R11"><button id="before">Antes</button> <button id="after">Depois</button></span><button id="iso">Isométrica</button><button id="hero">3/4 Herói</button><button id="panorama">Panorama</button><button id="day">Dia</button><button id="control">Controles</button><button id="bench">Medições</button></nav>
+<aside hidden style="max-height:calc(100vh - 210px);overflow:auto">
+<fieldset style="border:1px solid #817866;padding:8px;margin:0 0 9px"><legend>R10 · Direção de arte</legend>
+<label><input type="checkbox" id="finishA" checked> A · Pintura e luz</label>
+<label><input type="checkbox" id="softFar" checked> Suavizar texturas distantes</label>
+<label><input type="checkbox" id="anchorB" checked> B · Gravidade residual</label>
+</fieldset><label>Visualização<select id="view"><option>Textura PBR</option><option>Clay 3D</option></select></label>
+<label>Qualidade<select id="profile"><option>Máximo</option><option>Médio</option><option>Baixo</option></select></label>
+<label>Brilho emissivo<input aria-label="Brilho emissivo" type="range" id="glow" min="0" max="200" value="100"></label><label style="display:block"><input type="checkbox" id="exhibit"> Materiais integrados</label><label>Vento na copa<select id="wind"><option>Calmo</option><option selected>Leve</option><option>Rajadas</option></select></label><label style="display:block"><input type="checkbox" id="dummy"> Alvo de treino · 300 PV</label><label><input type="checkbox" id="far"> Distante</label></aside>
+<section hidden>
+<label id="levels">Detalhe geométrico<select id="detail"><option>Base</option><option>Entalhes</option><option>Ruínas</option><option>Relevo</option><option>Extremo</option></select></label>
+<button id="compare">Depois</button><button id="test">Medir A/B</button><div id="meter"></div><a id="save" hidden>Salvar medição JSON</a></section>
+<style>
+#alchemy{position:fixed;z-index:4;bottom:54px;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+#alchemy button{background:linear-gradient(#1a322ff5,#0c191bf5);padding:6px 11px;border:1px solid #75937685;color:#e5eae0;box-shadow:0 3px 9px #0005}
+#alchemy button.lit{border-color:#bcee81;background:#31572a}
+#alchemy b{color:#cbea8c;margin-right:7px}#alchemy em{color:#f5d698;font-style:normal;margin-left:4px}
+#castInfo:not(:empty),#dummyInfo{background:#0b171eef;padding:4px 10px;border-radius:5px;color:#dafaab}
+#castInfo{width:max-content;margin:0 auto 6px}#dummyInfo{position:fixed;transform:translate(-50%,-50%);cursor:crosshair;z-index:2}
+.foto #alchemy,.foto #dummyInfo{display:none}
+@media(max-width:740px){#alchemy{font-size:11px;bottom:76px;width:96%;white-space:normal}#alchemy button{padding:6px 5px}}
+</style>
+<div id="dummyInfo" hidden></div><div id="alchemy" hidden><div id="castInfo"></div>
+<button title="Jade · 2 s"><b>1</b>Eclipse Âmbar</button>
+<button title="Âmbar · 1,5 s · Mirar no piso"><b>2</b>Queda Astral</button>
+<button title="Jade · 1,9 s · Selecionar alvo"><b>3</b>Eco Fantasma</button>
+<button title="2 s · Estudo de quadrinhos"><b>4</b>Eclipse Âmbar Comic</button>
+<button title="Inversão gravitacional e colapso"><b>5</b>Zênite Invertido</button>
+<select id="zenTime" aria-label="Duração do Zênite" style="background:#192436;color:#eee;border:1px solid #8279b9;border-radius:5px;padding:5px">
+<option value="2800">2,8 s</option><option value="3200" selected>3,2 s</option><option value="3600">3,6 s</option></select>
+<button title="Colapso de Dupla Fenda · engajamento e dano em área"><b>6</b>Colapso de Dupla Fenda</button>
+<select id="riftTime" aria-label="Duração do Colapso de Dupla Fenda" style="background:#192436;color:#eee;border:1px solid #bf8747;border-radius:5px;padding:5px">
+<option value="3200">3,2 s</option><option value="3600" selected>3,6 s</option><option value="4000">4,0 s</option></select></div>
+<footer>WASD ou botão direito · Shift corre · Roda aproxima · Tab inspeciona · B compara · N muda a luz · F habilidade</footer>
+<div id="lens"></div>
+<script type="module" src="./src/main.ts"></script></html>

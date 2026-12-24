@@ -1,0 +1,15 @@
+node_modules/
+dist/
+/jogar/*.html
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+
+# Experiências e referências locais da pasta original
+/teste-18/
+/teste-ritmo/
+/teste-ruptura/
+/teste-vfx/
+/referencias-lokio289/
